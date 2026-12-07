@@ -1,0 +1,24 @@
+name: Native arm64 Kaniko job image
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          test "$(uname -m)" = aarch64
+          docker build --platform linux/arm64 --file Containerfile --label org.opencontainers.image.source=https://github.com/hanklankorg/fci-forge-ci --label org.opencontainers.image.revision=1ada1c09b5c5806b44082502499e182f8a7ce459 --tag kaniko-arm:trial .
+          test "$(docker image inspect kaniko-arm:trial --format '{{.Architecture}}')" = arm64
+          docker run --rm --entrypoint /kaniko/executor kaniko-arm:trial version
+          docker save -o "$RUNNER_TEMP/kaniko-arm.tar" kaniko-arm:trial
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: kaniko-arm
+          path: ${{ runner.temp }}/kaniko-arm.tar
+          retention-days: 1
